@@ -45,6 +45,7 @@ chars:[{id:1,n:'Happy',p:0,s:{skin:'#f1c27d',hair:'#5a3a1e',shirt:'#e8e8e8',pant
 {id:5,n:'Hubie',p:10,s:{skin:'#f1c27d',hair:'#8a6a3a',shirt:'#2e8b57',pants:'#394a6b'}}]};
 let DB;try{DB=JSON.parse(localStorage.getItem('sandler'))}catch(e){}
 DB=DB||JSON.parse(JSON.stringify(DEF));
+// CU003 - Guardar partida: guarda monedas, récords y personajes en localStorage
 const save=()=>{try{localStorage.setItem('sandler',JSON.stringify(DB))}catch(e){}};
 let U=null,tab='play',game=null;
 try{U=sessionStorage.getItem('u')}catch(e){}
@@ -60,6 +61,8 @@ r(s.pants,5,17,3,2);r(s.pants,9,17,3,2);r('#222',4,19,4,1);r('#222',9,19,4,1);re
 const ch=id=>DB.chars.find(c=>c.id==id);
 const selChar=()=>ch(me().sel)||ch(me().unlocked[0])||DB.chars[0];
 
+// ===== CU001 - Iniciar sesión: pantalla de login/registro (jugador y admin). Actores: Jugador, Admin =====
+// (render() dibuja todas las pantallas; la parte de login es la primera)
 function render(){
  const A=$('#app');
  const head='<div class="banner">UNIVERSO SANDLER</div>';
@@ -84,8 +87,10 @@ function render(){
  $('#out').onclick=()=>{endGame();U=null;try{sessionStorage.removeItem('u')}catch(e){}render()};
  A.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{endGame();tab=b.dataset.t;render()});
  bind()}
+// CU001 - Iniciar sesión: abre la sesión del usuario validado
 function login(u){U=u;try{sessionStorage.setItem('u',u)}catch(e){}tab=DB.users[u].role=='admin'?'adm':'play';render()}
 
+// ===== CU002 - Explorar películas: lista de escenarios (cada uno con su minijuego). Actor: Jugador =====
 function playView(){
  if(game)return `<div class="box"><div class="row"><span>${game.s.e} ${game.s.n}</span><span>⏱ <b id="tm">${game.t}</b> · ⭐ <b id="sc">${game.score}</b></span></div><br>
  <div id="arena"><img class="me" alt="" src="${spr(selChar().s)}"></div><br>
@@ -94,12 +99,14 @@ function playView(){
  return `<div class="box">Elige una película y toca los objetos para ganar monedas.</div><div class="grid">`+
  (on.map(s=>`<div class="c"><div style="font-size:34px">${s.e}</div><p>${s.n}</p><small>${INFO[kind(s)]}</small><small>Récord: ${me().best[s.id]||0}</small><button data-p="${s.id}">Jugar</button></div>`).join('')||'<div class="box">No hay escenarios activos.</div>')+'</div>'}
 
+// ===== CU004 - Desbloquear personajes: tienda de personajes. Actor: Jugador =====
 function charsView(){const m=me();
  return `<div class="box">Desbloquea personajes con 🪙 monedas o con pago simulado.</div><div class="grid">`+DB.chars.map(c=>{
  const own=m.unlocked.includes(c.id),sel=selChar().id==c.id;
  return `<div class="c"><img alt="${c.n}" src="${spr(c.s)}"><p>${c.n}</p>`+
  (own?`<button data-s="${c.id}" ${sel?'disabled':''}>${sel?'En uso':'Usar'}</button>`:`<small>$${c.p} USD</small><button data-b="${c.id}">Desbloquear</button>`)+'</div>'}).join('')+'</div>'}
 
+// ===== CU006 - Administrar contenido: el admin gestiona escenarios y precios. Actor: Admin =====
 function admView(){
  return `<div class="box"><b>Escenarios</b><br><br>`+DB.scen.map(s=>`<div class="row" style="margin-bottom:8px"><span>${s.e} ${s.n}</span><span><button class="g" data-tg="${s.id}">${s.on?'Ocultar':'Mostrar'}</button> <button class="r" data-ds="${s.id}">X</button></span></div>`).join('')+
  `<br><input id="sn" placeholder="Nombre del escenario"><input id="se" placeholder="Emoji (ej. 🎬)" maxlength="2"><select id="sg"><option value="click">Juego: Toca objetos</option><option value="golf">Juego: Golf</option><option value="quiz">Juego: Examen</option><option value="run">Juego: Carrera</option><option value="whack">Juego: Topos</option></select><button id="sa">Agregar escenario</button></div>
@@ -117,6 +124,7 @@ function bind(){const A=$('#app');
  const sv=$('#sv');if(sv)sv.onclick=()=>{save();toast('Partida guardada')};
  const ex=$('#ex');if(ex)ex.onclick=()=>{endGame();render()}}
 
+// CU002 - Explorar películas: tipo de minijuego de cada escenario
 const GT={1:'golf',2:'quiz',3:'run',4:'whack'};
 const INFO={golf:'Golf: frena la barra en lo verde',quiz:'Examen: cálculos rápidos',run:'Carrera: esquiva 🧱, toma 🏈',whack:'Topos: toca 😈, evita 😇',click:'Toca los objetos'};
 const kind=s=>s.g||GT[s.id]||'click';
@@ -149,6 +157,7 @@ run(ar){let L=1,o=[];const me=ar.querySelector('.me'),W=()=>ar.clientWidth/3,H=(
 whack(ar){ar.innerHTML='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;height:100%">'+[...Array(9)].map(()=>'<div class="hole" style="background:#0d1f38;display:flex;align-items:center;justify-content:center;font-size:34px;cursor:pointer"></div>').join('')+'</div>';
  const H=ar.querySelectorAll('.hole');
  game.ev(()=>{H.forEach(h=>h.textContent='');const h=H[Math.random()*9|0],bad=Math.random()<.3;h.textContent=bad?'😇':'😈';h.onclick=()=>{if(!h.textContent)return;game.add(bad?-2:1);h.textContent=''}},650)}};
+// CU002 - Explorar películas: inicia el minijuego del escenario elegido (juegos definidos en G)
 function start(id){endGame();const s=DB.scen.find(x=>x.id==id),k=kind(s);
  game={s,t:k=='golf'?30:20,score:0,iv:[]};render();
  game.ev=(f,ms)=>game.iv.push(setInterval(f,ms));
@@ -156,10 +165,12 @@ function start(id){endGame();const s=DB.scen.find(x=>x.id==id),k=kind(s);
  G[k]($('#arena'));
  game.ev(()=>{game.t--;$('#tm').textContent=game.t;if(game.t<=0)finish()},1000)}
 function endGame(){if(game){game.iv.forEach(clearInterval);if(game.kd)removeEventListener('keydown',game.kd);game=null}}
+// CU003 - Guardar partida: al terminar el juego se suman monedas y se guarda (Explorar <<include>> Guardar partida)
 function finish(){if(!game)return;const g=game,m=me();endGame();
  m.coins+=g.score;if(g.score>(m.best[g.s.id]||0))m.best[g.s.id]=g.score;save();render();
  toast(`Fin: ${g.score} puntos, +${g.score} 🪙 (partida guardada)`)}
 
+// ===== CU005 - Realizar pago: confirma la compra (Desbloquear <<include>> Realizar pago) =====
 function pay(id){const c=ch(id),m=me(),own=Math.ceil(c.p*10);
  const M=$('#modal');M.style.display='flex';
  $('#mb').innerHTML=`<b>Realizar pago</b><br><br>Personaje: ${c.n}<br>Total: $${c.p} USD<br><br>
